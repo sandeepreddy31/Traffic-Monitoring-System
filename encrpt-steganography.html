@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steganography - Encryption</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #141e30, #243b55);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            font-size: 2.5rem;
+            animation: fadeIn 2s ease-in-out;
+        }
+        p {
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        input, textarea, button {
+            padding: 10px;
+            font-size: 1rem;
+            border-radius: 5px;
+            border: none;
+            outline: none;
+        }
+        textarea {
+            width: 300px;
+            height: 100px;
+            resize: none;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+        }
+        button:hover {
+            background-color: #218838;
+            transform: scale(1.05);
+        }
+        button:disabled {
+            background-color: gray;
+            cursor: not-allowed;
+        }
+        #downloadLink {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: #ffc107;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        #downloadLink:hover {
+            color: #e0a800;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <h1>Steganography - Encryption</h1>
+    <p>Upload an image and enter a message to hide.</p>
+    <input type="file" id="imageInput" accept="image/*"><br><br>
+    <textarea id="secretMessage" placeholder="Enter your secret message"></textarea><br><br>
+    <button id="encryptButton">Encrypt and Save Image</button>
+    <canvas id="canvas" hidden></canvas>
+    <a id="downloadLink" download="encrypted-image.png" style="display:none;">Download Encrypted Image</a>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script>
+        function aesEncryptMultipleTimes(text, key, times) {
+            let encrypted = text;
+            for (let i = 0; i < times; i++) {
+                encrypted = CryptoJS.AES.encrypt(encrypted, key).toString();
+            }
+            return encrypted;
+        }
+
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        document.getElementById('encryptButton').addEventListener('click', () => {
+            const fileInput = document.getElementById('imageInput').files[0];
+            let message = document.getElementById('secretMessage').value;
+            const encryptionKey = "mysecurekey123";
+            
+            if (!fileInput || !message) {
+                alert('Please upload an image and enter a message.');
+                return;
+            }
+            
+            message = aesEncryptMultipleTimes(message, encryptionKey, 4);
+            
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const img = new Image();
+                img.onload = function () {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+                    
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const pixels = imageData.data;
+                    
+                    for (let i = 0; i < message.length; i++) {
+                        pixels[i * 4] = message.charCodeAt(i);
+                    }
+                    pixels[message.length * 4] = 0;
+                    
+                    ctx.putImageData(imageData, 0, 0);
+                    
+                    const link = document.getElementById('downloadLink');
+                    link.href = canvas.toDataURL();
+                    link.style.display = 'block';
+                    link.textContent = 'Download Encrypted Image';
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(fileInput);
+        });
+    </script>
+</body>
+</html>
